@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>F1 GP Championship - Power Up Edition</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        
+        :root {
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #141414;
+            --bg-card: #1a1a1a;
+            --text-primary: #fafafa;
+            --text-secondary: #a1a1aa;
+            --accent-gold: #d4af37;
+            --accent-cyan: #00d4ff;
+            --accent-red: #ef4444;
+            --border-color: #27272a;
+        }
+        
+        * { 
+            box-sizing: border-box; 
+            margin: 0; 
+            padding: 0; 
+            user-select: none; 
+            -webkit-tap-highlight-color: transparent; 
+        }
+        
+        body { 
+            background-color: var(--bg-primary); 
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+            overflow: hidden; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            height: 100vh; 
+            width: 100vw; 
+            color: var(--text-primary); 
+            outline: none; 
+            margin: 0; 
+        }
+        
+        #game-container { 
+            position: relative; 
+            width: 100%; 
+            height: 100%; 
+            max-width: 500px; 
+            background: var(--bg-secondary); 
+            overflow: hidden; 
+            border: 1px solid var(--border-color);
+            border-radius: 0;
+        }
+        
+        @media (min-width: 500px) {
+            #game-container {
+                border-radius: 24px;
+                max-height: 900px;
+            }
+        }
+        
+        canvas { 
+            display: block; 
+            background: #1e1e1e; 
+            width: 100%; 
+            height: 100%; 
+        }
+        
+        /* Overlays */
+        .overlay { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: linear-gradient(180deg, rgba(10,10,10,0.98) 0%, rgba(20,20,20,0.98) 100%);
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            z-index: 1000; 
+            padding: 24px;
+        }
+        
+        #lights-overlay { 
+            position: absolute; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%; 
+            background: rgba(0,0,0,0.9); 
+            display: none; 
+            z-index: 1500; 
+        }
+        
+        /* Team List */
+        .menu-header {
+            text-align: center;
+            margin-bottom: 8px;
+        }
+        
+        .menu-title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #f5d67a 50%, var(--accent-gold) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 4px 30px rgba(212, 175, 55, 0.3);
+        }
+        
+        .menu-subtitle {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.15em;
+            text-transform: uppercase;
+            margin-top: 4px;
+        }
+        
+        .menu-list { 
+            width: 100%; 
+            max-height: 50vh; 
+            overflow-y: auto; 
+            margin: 20px 0; 
+            padding: 8px; 
+            border-radius: 16px; 
+            background: rgba(255,255,255,0.02);
+            border: 1px solid var(--border-color);
+            scroll-behavior: smooth;
+        }
+        
+        .menu-list::-webkit-scrollbar { 
+            width: 4px;
+        }
+        
+        .menu-list::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        
+        .menu-list::-webkit-scrollbar-thumb {
+            background: var(--border-color);
+            border-radius: 4px;
+        }
+        
+        .team-item { 
+            background: var(--bg-card); 
+            padding: 18px 24px; 
+            margin-bottom: 8px; 
+            border-radius: 12px; 
+            text-align: center; 
+            font-weight: 700; 
+            font-size: 1.1rem;
+            letter-spacing: 0.02em;
+            transition: all 0.2s ease; 
+            border: 2px solid transparent; 
+            color: var(--text-secondary);
+            cursor: pointer;
+        }
+        
+        .team-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .team-item:hover {
+            background: #222;
+        }
+        
+        .team-item.active { 
+            border-color: rgba(255,255,255,0.3); 
+            transform: scale(1.02); 
+            color: white; 
+            box-shadow: 0 8px 32px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.1);
+        }
+        
+        /* Menu Buttons */
+        .btn-menu { 
+            width: 100%; 
+            max-width: 320px;
+            padding: 18px 32px; 
+            border-radius: 50px; 
+            font-size: 1.1rem; 
+            font-weight: 800; 
+            letter-spacing: 0.05em;
+            border: none; 
+            cursor: pointer; 
+            margin-top: 12px; 
+            transition: all 0.2s ease; 
+            text-align: center;
+            text-transform: uppercase;
+        }
+        
+        .btn-menu.primary { 
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #c9a227 100%);
+            color: #000; 
+            box-shadow: 0 4px 20px rgba(212, 175, 55, 0.3);
+        }
+        
+        .btn-menu.primary:hover {
+            transform: scale(1.02);
+            box-shadow: 0 6px 30px rgba(212, 175, 55, 0.4);
+        }
+        
+        .btn-menu.primary.selected {
+            transform: scale(1.03);
+            box-shadow: 0 6px 30px rgba(212, 175, 55, 0.5);
+            outline: 3px solid rgba(212, 175, 55, 0.5);
+            outline-offset: 3px;
+        }
+        
+        .btn-menu.secondary { 
+            background: var(--bg-card);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+        }
+        
+        .btn-menu.secondary:hover {
+            background: #222;
+            color: var(--text-primary);
+        }
+        
+        .btn-menu.secondary.selected {
+            background: #222;
+            color: var(--text-primary);
+            outline: 3px solid rgba(212, 175, 55, 0.5);
+            outline-offset: 3px;
+        }
+
+        /* Best Record */
+        .best-record { 
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--accent-gold); 
+            opacity: 0.8; 
+            font-size: 0.9rem;
+            font-weight: 600;
+            margin-bottom: 16px; 
+            cursor: pointer;
+            padding: 8px 16px;
+            border-radius: 8px;
+            background: rgba(212, 175, 55, 0.1);
+            transition: all 0.2s ease;
+        }
+        
+        .best-record:hover {
+            opacity: 1;
+            background: rgba(212, 175, 55, 0.15);
+        }
+
+        /* Controls */
+        #controls { 
+            position: absolute; 
+            bottom: 40px; 
+            width: 100%; 
+            display: flex; 
+            justify-content: space-around; 
+            align-items: center;
+            padding: 0 24px; 
+            z-index: 50; 
+        }
+        
+        .ctrl-btn { 
+            width: 72px; 
+            height: 72px; 
+            background: rgba(255,255,255,0.08); 
+            backdrop-filter: blur(8px);
+            border-radius: 50%; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+            font-size: 1.8rem; 
+            border: 1px solid rgba(255,255,255,0.15); 
+            color: white;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+        
+        .ctrl-btn:active {
+            transform: scale(0.95);
+            background: rgba(255,255,255,0.15);
+        }
+        
+        .btn-boost { 
+            width: 100px; 
+            height: 56px;
+            border-radius: 28px; 
+            font-weight: 800; 
+            font-size: 0.9rem;
+            letter-spacing: 0.1em;
+            background: rgba(0, 212, 255, 0.15);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            color: var(--accent-cyan);
+        }
+        
+        .btn-boost:active {
+            background: rgba(0, 212, 255, 0.3);
+        }
+        
+        /* F1 Lights */
+        #start-lights { 
+            position: absolute; 
+            top: 35%; 
+            width: 100%; 
+            display: flex; 
+            justify-content: center; 
+            gap: 10px; 
+        }
+        
+        .light-unit { 
+            width: 44px; 
+            height: 88px; 
+            background: linear-gradient(180deg, #1a1a1a 0%, #0a0a0a 100%);
+            border-radius: 10px; 
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 6px;
+            border: 1px solid #333;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+        }
+        
+        .bulb { 
+            width: 30px; 
+            height: 30px; 
+            background: #1a1a1a; 
+            border-radius: 50%; 
+            margin: 4px 0;
+            border: 1px solid #222;
+        }
+        
+        .bulb.on { 
+            background: radial-gradient(circle at 30% 30%, #ff3333 0%, #cc0000 50%, #990000 100%);
+            box-shadow: 0 0 30px #ff0000, 0 0 60px rgba(255, 0, 0, 0.5);
+            border-color: #ff3333;
+        }
+
+        /* Game Over Screen */
+        .game-over-title {
+            font-size: 3rem;
+            font-weight: 900;
+            color: var(--accent-red);
+            letter-spacing: -0.02em;
+            margin-bottom: 8px;
+            text-shadow: 0 4px 30px rgba(239, 68, 68, 0.3);
+        }
+        
+        .score-display {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 8px;
+        }
+        
+        .best-display {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--accent-gold);
+            margin-bottom: 40px;
+        }
+        
+        .new-record {
+            display: inline-block;
+            background: linear-gradient(135deg, var(--accent-gold) 0%, #f5d67a 100%);
+            color: #000;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
+            animation: pulse 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .button-group {
+            width: 100%;
+            max-width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        
+        .button-group .btn-menu {
+            margin-top: 0;
+        }
+    </style>
+</head>
+<body tabindex="0">
+
+    <div id="game-container">
+        <canvas id="gameCanvas"></canvas>
+        
+        <!-- MAIN MENU -->
+        <div id="team-menu" class="overlay">
+            <div class="menu-header">
+                <h1 class="menu-title">GP CHAMPIONSHIP</h1>
+                <p class="menu-subtitle">Select Your Team</p>
+            </div>
+            <div class="best-record" id="menu-best-score" onclick="confirmReset()">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/></svg>
+                <span>BEST: 0 (NONE)</span>
+            </div>
+            <div class="menu-list" id="team-list"></div>
+            <button class="btn-menu primary" id="main-start-btn" onclick="prepareStart()">Race Start</button>
+        </div>
+
+        <div id="lights-overlay">
+            <div id="start-lights">
+                <div class="light-unit"><div class="bulb"></div><div class="bulb"></div></div>
+                <div class="light-unit"><div class="bulb"></div><div class="bulb"></div></div>
+                <div class="light-unit"><div class="bulb"></div><div class="bulb"></div></div>
+                <div class="light-unit"><div class="bulb"></div><div class="bulb"></div></div>
+                <div class="light-unit"><div class="bulb"></div><div class="bulb"></div></div>
+            </div>
+        </div>
+
+        <!-- GAME OVER -->
+        <div id="game-over" class="overlay" style="display:none;">
+            <div id="new-record-badge" class="new-record" style="display:none;">NEW RECORD!</div>
+            <h2 class="game-over-title">RACE OVER</h2>
+            <p id="final-score" class="score-display">SCORE: 0</p>
+            <p id="result-best-score" class="best-display">BEST: 0</p>
+            <div class="button-group">
+                <button class="btn-menu primary selected" id="btn-re-race" onclick="prepareStart()">Re-Race</button>
+                <button class="btn-menu secondary" id="btn-team-select" onclick="returnToMenu()">Team Select</button>
+            </div>
+        </div>
+
+        <!-- IN-GAME CONTROLS -->
+        <div id="controls">
+            <div class="ctrl-btn" id="btn-left">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </div>
+            <div class="ctrl-btn btn-boost" id="btn-boost">BOOST</div>
+            <div class="ctrl-btn" id="btn-right">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // ===== SOUND SYSTEM =====
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+        
+        function playSound(type) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            const now = audioCtx.currentTime;
+            
+            switch(type) {
+                case 'light': osc.type = 'sine'; osc.frequency.setValueAtTime(880, now); gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.15); osc.start(now); osc.stop(now + 0.15); break;
+                case 'go': osc.type = 'sawtooth'; osc.frequency.setValueAtTime(440, now); osc.frequency.exponentialRampToValueAtTime(880, now + 0.1); gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.3); osc.start(now); osc.stop(now + 0.3); break;
+                case 'boost': osc.type = 'sawtooth'; osc.frequency.setValueAtTime(200, now); osc.frequency.exponentialRampToValueAtTime(600, now + 0.15); gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.25); osc.start(now); osc.stop(now + 0.25); break;
+                case 'fuel': osc.type = 'sine'; osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(659, now + 0.08); osc.frequency.setValueAtTime(784, now + 0.16); gain.gain.setValueAtTime(0.15, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.3); osc.start(now); osc.stop(now + 0.3); break;
+                case 'pass': osc.type = 'triangle'; osc.frequency.setValueAtTime(600, now); osc.frequency.exponentialRampToValueAtTime(800, now + 0.05); gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.1); osc.start(now); osc.stop(now + 0.1); break;
+                case 'levelup': osc.type = 'square'; osc.frequency.setValueAtTime(440, now); osc.frequency.setValueAtTime(554, now + 0.1); osc.frequency.setValueAtTime(659, now + 0.2); osc.frequency.setValueAtTime(880, now + 0.3); gain.gain.setValueAtTime(0.12, now); gain.gain.setValueAtTime(0.12, now + 0.35); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.5); osc.start(now); osc.stop(now + 0.5); break;
+                case 'crash': osc.type = 'sawtooth'; osc.frequency.setValueAtTime(150, now); osc.frequency.exponentialRampToValueAtTime(50, now + 0.3); gain.gain.setValueAtTime(0.25, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.4); osc.start(now); osc.stop(now + 0.4); break;
+                case 'select': osc.type = 'sine'; osc.frequency.setValueAtTime(440, now); gain.gain.setValueAtTime(0.08, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.08); osc.start(now); osc.stop(now + 0.08); break;
+                case 'confirm': osc.type = 'sine'; osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(784, now + 0.08); gain.gain.setValueAtTime(0.12, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.2); osc.start(now); osc.stop(now + 0.2); break;
+                case 'powerup': osc.type = 'sine'; osc.frequency.setValueAtTime(523, now); osc.frequency.setValueAtTime(659, now + 0.05); osc.frequency.setValueAtTime(784, now + 0.1); osc.frequency.setValueAtTime(1046, now + 0.15); gain.gain.setValueAtTime(0.2, now); gain.gain.exponentialDecayToValueAtTime(0.01, now + 0.5); osc.start(now); osc.stop(now + 0.5); break;
+            }
+        }
+        
+        if (!AudioParam.prototype.exponentialDecayToValueAtTime) {
+            AudioParam.prototype.exponentialDecayToValueAtTime = function(value, endTime) {
+                this.exponentialRampToValueAtTime(Math.max(value, 0.0001), endTime);
+            };
+        }
+        
+        function startEngineSound() {}
+        function updateEngineSound(speed, isBoosting) {}
+        function stopEngineSound() {}
+        
+        const TEAMS = {
+            "MCLAREN": {body: "#ff8000", point: "#000", darkText: false, drivers: ["NORRIS", "PIASTRI"]},
+            "FERRARI": {body: "#dc0000", point: "#ff0", darkText: false, drivers: ["LECLERC", "HAMILTON"]},
+            "RED BULL": {body: "#000050", point: "#ffd700", darkText: false, drivers: ["VERSTAPPEN", "HADJAR"]},
+            "MERCEDES": {body: "#a0a0a0", point: "#00a19b", darkText: false, drivers: ["RUSSELL", "ANTONELLI"]},
+            "ASTON MARTIN": {body: "#006450", point: "#c8ff00", darkText: false, drivers: ["ALONSO", "STROLL"]},
+            "ALPINE": {body: "#0064ff", point: "#ff64c8", darkText: false, drivers: ["GASLY", "COLAPINTO"]},
+            "HAAS": {body: "#ffffff", point: "#cc0000", darkText: true, drivers: ["OCON", "BEARMAN"]},
+            "RB": {body: "#0032c8", point: "#ffffff", darkText: false, drivers: ["LAWSON", "LINDBLAD"]},
+            "WILLIAMS": {body: "#003296", point: "#00a0ff", darkText: false, drivers: ["SAINZ", "ALBON"]},
+            "AUDI": {body: "#1a1a1a", point: "#ff0000", darkText: false, drivers: ["HULK", "BORTOLETO"]},
+            "CADILLAC": {body: "#000", point: "#d4af37", darkText: false, drivers: ["PEREZ", "BOTTAS"]}
+        };
+        const teamNames = Object.keys(TEAMS);
+        const AD_DATA = [{name:"ROLEX",bg:"#004d2a",text:"#fccb00"},{name:"PIRELLI",bg:"#e6d700",text:"#d52b1e"},{name:"PETRONAS",bg:"#111",text:"#00a19b"},{name:"SEOUL SANGHOE",bg:"#1a3c34",text:"#fdfaf1"}];
+
+        let selectedIdx = 0, isGameRunning = false, isStarting = false, width, height;
+        let player, enemies, fuels, powerUps, particles, score = 0, level = 1, fuel = 100, currentSpeedKm = 0, worldY = 0;
+        let highScore = localStorage.getItem('f1_high_score') || 0;
+        let highScoreTeam = localStorage.getItem('f1_high_score_team') || "NONE";
+        let scrollSpeedBase = 6.5, gameSpeedBase = 3.5;
+        let boostActive = false, boostTime = 0, boostCooldown = 0, levelUpTimer = 0, shakeTime = 0, keys = {};
+        let gameOverMenuIdx = 0;
+        
+        let isInvincible = false, invincibleTimer = 0;
+
+        function init() {
+            width = canvas.width = 500; height = canvas.height = 850;
+            const teamList = document.getElementById('team-list');
+            teamList.innerHTML = '';
+            teamNames.forEach((name, i) => {
+                const div = document.createElement('div');
+                div.className = 'team-item'; div.id = `team-${i}`;
+                div.innerText = name; div.onclick = () => { initAudio(); playSound('select'); selectedIdx = i; updateSelectionUI(); };
+                teamList.appendChild(div);
+            });
+            updateSelectionUI(); updateBestScoreDisplay();
+            
+            const bindBtn = (id, key) => {
+                const el = document.getElementById(id);
+                el.onmousedown = el.ontouchstart = (e) => { e.preventDefault(); initAudio(); if(key==='boost'){ if(isGameRunning && !boostActive && boostCooldown <= 0){ boostActive=true; boostTime=180; playSound('boost'); } } else keys[key]=true; };
+                el.onmouseup = el.onmouseleave = el.ontouchend = () => { keys[key]=false; };
+            };
+            bindBtn('btn-left', 'ArrowLeft'); bindBtn('btn-right', 'ArrowRight'); bindBtn('btn-boost', 'boost');
+            window.focus();
+        }
+
+        function updateBestScoreDisplay() {
+            const bestText = highScore > 0 ? `${highScore} (${highScoreTeam})` : "0 (NONE)";
+            document.querySelector('#menu-best-score span').innerText = `BEST: ${bestText}`;
+            document.getElementById('result-best-score').innerText = `BEST: ${bestText}`;
+        }
+
+        function confirmReset() {
+            if (confirm("Reset all high scores?")) {
+                localStorage.removeItem('f1_high_score'); localStorage.removeItem('f1_high_score_team');
+                highScore = 0; highScoreTeam = "NONE"; updateBestScoreDisplay();
+            }
+        }
+
+        function updateSelectionUI() {
+            teamNames.forEach((name, i) => {
+                const el = document.getElementById(`team-${i}`);
+                if (el) {
+                    if (i === selectedIdx) {
+                        el.className = 'team-item active'; el.style.backgroundColor = TEAMS[name].body;
+                        el.style.color = TEAMS[name].darkText ? "#000" : "#fff";
+                        el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                    } else { el.className = 'team-item'; el.style.backgroundColor = ""; el.style.color = ""; }
+                }
+            });
+        }
+
+        function prepareStart() {
+            if (isStarting) return; isStarting = true;
+            document.getElementById('team-menu').style.display = 'none'; document.getElementById('game-over').style.display = 'none';
+            document.getElementById('lights-overlay').style.display = 'block';
+            resetGame(); isGameRunning = false;
+            let count = 0;
+            initAudio();
+            const interval = setInterval(() => {
+                if (count < 5) { document.querySelectorAll('.light-unit')[count].querySelectorAll('.bulb').forEach(b => b.classList.add('on')); playSound('light'); count++; }
+                else { clearInterval(interval); setTimeout(() => { document.querySelectorAll('.bulb').forEach(b => b.classList.remove('on')); playSound('go'); setTimeout(() => { document.getElementById('lights-overlay').style.display = 'none'; isStarting = false; isGameRunning = true; requestAnimationFrame(gameLoop); }, 200); }, 1200); }
+            }, 800);
+            renderStartWaiting();
+        }
+
+        function renderStartWaiting() { if (isStarting) { draw(true); requestAnimationFrame(renderStartWaiting); } }
+        function returnToMenu() { document.getElementById('game-over').style.display = 'none'; document.getElementById('team-menu').style.display = 'flex'; updateBestScoreDisplay(); isGameRunning = false; updateSelectionUI(); }
+        function resetGame() { player = { x: width/2, y: height - 120, vx: 0, angle: 0, w: 55, h: 95 }; enemies = []; fuels = []; powerUps = []; particles = []; score = 0; level = 1; fuel = 100; worldY = 0; boostActive = false; boostCooldown = 0; isInvincible = false; invincibleTimer = 0; }
+
+        function update() {
+            if (!isGameRunning) return;
+            
+            let speedMult = 1.0;
+            if (isInvincible) speedMult = 2.2; 
+            else if (boostActive) speedMult = 1.8;
+            
+            let totalMult = speedMult * (1 + (level - 1) * 0.5);
+            currentSpeedKm = Math.floor((scrollSpeedBase * totalMult) * 15.5); 
+            if (boostActive) { fuel -= 0.3; boostTime--; if (boostTime <= 0 || fuel <= 0) { boostActive = false; boostCooldown = 250; } }
+            else { fuel -= 0.035; if (boostCooldown > 0) boostCooldown--; }
+            if (fuel <= 0) gameOver();
+            
+            if (isInvincible) { invincibleTimer--; if (invincibleTimer <= 0) isInvincible = false; }
+
+            if (keys['ArrowLeft']) { player.vx -= 1.1; player.angle = Math.min(player.angle + 0.06, 0.25); }
+            else if (keys['ArrowRight']) { player.vx += 1.1; player.angle = Math.max(player.angle - 0.06, -0.25); }
+            else player.angle *= 0.8;
+            player.vx *= 0.91; player.x += player.vx; player.x = Math.max(65, Math.min(player.x, width - 65));
+            worldY += (scrollSpeedBase * totalMult);
+            
+            if (Math.random() > 0.4) particles.push({ x: player.x + (Math.random()-0.5)*15, y: player.y + 85, life: 1, color: isInvincible ? `hsl(${worldY%360}, 100%, 50%)` : (boostActive ? "#00d4ff" : "#666"), spd: 6 * totalMult });
+            particles.forEach((p, i) => { p.y += p.spd; p.life -= 0.06; if (p.life <= 0) particles.splice(i, 1); });
+            
+            if (enemies.length < 5 + Math.floor(level/2)) {
+                const tx = 70 + Math.random() * (width - 140); const ty = -200 - Math.random() * 1500;
+                if (!enemies.some(e => Math.sqrt(Math.pow(e.x - tx, 2) + Math.pow(e.y - ty, 2)) < 120)) enemies.push({ x: tx, y: ty, mySpeed: 3 + Math.random() * 2, color: ["#fff", "#888", "#aaa", "#0032c8"][Math.floor(Math.random()*4)] });
+            }
+            if (enemies.length < 1) enemies.push({ x: 250, y: -200, mySpeed: 4, color: "#fff" });
+            
+            enemies.forEach((e, i) => { 
+                e.y += (scrollSpeedBase * totalMult) + e.mySpeed; 
+                if (Math.abs(e.x - player.x) < 42 && Math.abs(e.y - player.y) < 75) { 
+                    if (isInvincible) { enemies.splice(i, 1); score += 50; playSound('crash'); shakeTime = 10; } 
+                    else { shakeTime = 25; playSound('crash'); gameOver(); }
+                } 
+                if (e.y > height) { enemies.splice(i, 1); score += 10; playSound('pass'); if (score > 0 && score % 200 === 0) { level++; levelUpTimer = 100; playSound('levelup'); } } 
+            });
+            
+            if (fuels.length < 1 && Math.random() < 0.006) fuels.push({ x: 70 + Math.random()*(width-140), y: -800 });
+            fuels.forEach((f, i) => { f.y += (scrollSpeedBase * totalMult); if (Math.abs(f.x - player.x) < 45 && Math.abs(f.y - player.y) < 45) { fuel = Math.min(fuel + 50, 100); fuels.splice(i, 1); playSound('fuel'); } if (f.y > height) fuels.splice(i, 1); });
+            // PowerUp Spawning (Half frequency of fuels: 0.003)
+            if (powerUps.length < 1 && Math.random() < 0.003) {
+                const tx = 70 + Math.random() * (width - 140);
+                const currentTeamKey = teamNames[selectedIdx];
+                const rDriver = TEAMS[currentTeamKey].drivers[Math.floor(Math.random() * 2)];
+                powerUps.push({ x: tx, y: -800, teamKey: currentTeamKey, driverName: rDriver });
+            }
+            powerUps.forEach((p, i) => { p.y += (scrollSpeedBase * totalMult); if (Math.abs(p.x - player.x) < 45 && Math.abs(p.y - player.y) < 45) { isInvincible = true; invincibleTimer = 180; powerUps.splice(i, 1); playSound('powerup'); } if (p.y > height) powerUps.splice(i, 1); });
+        }
+
+        function drawCharacter(x, y, team, driverName) {
+            ctx.save(); ctx.translate(x, y);
+            ctx.fillStyle = team.body; ctx.beginPath(); ctx.arc(0, 0, 20, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "rgba(0,0,0,0.6)"; ctx.beginPath(); ctx.ellipse(0, -2, 12, 6, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = team.point; ctx.beginPath(); ctx.arc(0, -12, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fff"; ctx.font = "bold 10px Inter"; ctx.textAlign = "center"; ctx.fillText(driverName, 0, 15);
+            ctx.restore();
+        }
+
+        function draw(isWaiting = false) {
+            ctx.clearRect(0, 0, width, height);
+            let ox = 0, oy = 0; if (shakeTime > 0) { ox = (Math.random()-0.5)*25; oy = (Math.random()-0.5)*25; shakeTime--; }
+            ctx.fillStyle = "#1e1e1e"; ctx.fillRect(45+ox, 0, width-90, height); ctx.fillStyle = "#0a0a0a"; ctx.fillRect(0, 0, 45+ox, height); ctx.fillRect(width-45+ox, 0, 45, height);
+            const adGap = 450, lineGap = 100; ctx.fillStyle = "#3f3f46"; let lineOffset = worldY % lineGap;
+            for (let y = -lineGap; y < height + lineGap; y += lineGap) ctx.fillRect(width/2 - 4 + ox, y + lineOffset + oy, 8, 50);
+            let adOffset = worldY % adGap, adBaseIdx = Math.floor(worldY / adGap);
+            for (let y = -adGap; y < height + adGap; y += adGap) { let sy = y + adOffset; let idx = Math.abs(adBaseIdx - Math.floor(y/adGap)) % AD_DATA.length; const ad = AD_DATA[idx]; drawAdBoard(15+ox, sy, ad); drawAdBoard(width-30+ox, sy, ad); }
+            particles.forEach(p => { ctx.fillStyle = p.color; ctx.globalAlpha = p.life; ctx.beginPath(); ctx.arc(p.x, p.y, 5, 0, Math.PI*2); ctx.fill(); ctx.globalAlpha = 1; });
+            if (isInvincible) {
+                ctx.save(); ctx.translate(player.x + ox, player.y + oy);
+                ctx.strokeStyle = `hsl(${worldY*5%360}, 100%, 50%)`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(0, 0, 60 + Math.sin(worldY/5)*5, 0, Math.PI*2); ctx.stroke();
+                ctx.restore();
+            }
+            ctx.save(); ctx.translate(player.x + ox, player.y + oy); ctx.rotate(-player.angle); drawCar(TEAMS[teamNames[selectedIdx]], true); ctx.restore();
+            if (!isWaiting) { 
+                enemies.forEach(e => { ctx.save(); ctx.translate(e.x + ox, e.y + oy); ctx.rotate(Math.PI); drawCar({body: e.color, point: "#444"}, true); ctx.restore(); }); 
+                fuels.forEach(f => { ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.roundRect(f.x-18+ox, f.y-18+oy, 36, 36, 10); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = "bold 18px Inter"; ctx.textAlign = "center"; ctx.fillText("F", f.x+ox, f.y+6+oy); ctx.textAlign = "start"; }); 
+                powerUps.forEach(p => { drawCharacter(p.x + ox, p.y + oy, TEAMS[p.teamKey], p.driverName); });
+            }
+            const hudGradient = ctx.createLinearGradient(0, 0, 0, 130);
+            hudGradient.addColorStop(0, "rgba(10,10,10,0.95)");
+            hudGradient.addColorStop(1, "rgba(10,10,10,0)");
+            ctx.fillStyle = hudGradient; ctx.fillRect(0, 0, width, 130);
+            ctx.fillStyle = "#d4af37"; ctx.font = "800 28px Inter"; ctx.fillText(`${score}`, 24, 48);
+            ctx.fillStyle = "#71717a"; ctx.font = "600 12px Inter"; ctx.fillText(`SCORE`, 24, 68);
+            ctx.fillStyle = "#fafafa"; ctx.font = "700 16px Inter"; ctx.fillText(`LV.${level}`, 24, 100);
+            ctx.fillStyle = "#fafafa"; ctx.textAlign = "center"; ctx.font = "800 40px Inter"; ctx.fillText(`${isWaiting ? 0 : currentSpeedKm}`, width/2, 55);
+            ctx.fillStyle = "#71717a"; ctx.font = "600 11px Inter"; ctx.fillText(`KM/H`, width/2, 75); ctx.textAlign = "start";
+            ctx.fillStyle = "#27272a"; ctx.beginPath(); ctx.roundRect(width - 130, 30, 106, 16, 8); ctx.fill();
+            ctx.fillStyle = "#22c55e"; ctx.beginPath(); ctx.roundRect(width - 130, 30, 106 * (fuel/100), 16, 8); ctx.fill();
+            ctx.fillStyle = "#71717a"; ctx.font = "600 10px Inter"; ctx.fillText("FUEL", width - 130, 60);
+            let boostRatio = boostActive ? (boostTime/180) : (1 - boostCooldown/300);
+            ctx.fillStyle = "#27272a"; ctx.beginPath(); ctx.roundRect(width - 130, 70, 106, 12, 6); ctx.fill();
+            ctx.fillStyle = "#00d4ff"; ctx.beginPath(); ctx.roundRect(width - 130, 70, 106 * Math.max(0, boostRatio), 12, 6); ctx.fill();
+            ctx.fillStyle = "#71717a"; ctx.font = "600 10px Inter"; ctx.fillText("BOOST", width - 130, 96);
+            if (levelUpTimer > 0) { ctx.fillStyle = "#d4af37"; ctx.font = "900 56px Inter"; ctx.textAlign = "center"; ctx.shadowColor = "rgba(212, 175, 55, 0.5)"; ctx.shadowBlur = 30; ctx.fillText(`LEVEL UP!`, width/2, height/2); ctx.shadowBlur = 0; ctx.textAlign = "start"; levelUpTimer--; }
+            if (isInvincible) { ctx.fillStyle = `hsl(${worldY*10%360}, 100%, 70%)`; ctx.font = "900 24px Inter"; ctx.textAlign = "center"; ctx.fillText("POWER UP!", width/2, 115); ctx.textAlign = "start"; }
+        }
+
+        function drawAdBoard(x, y, ad) { ctx.save(); ctx.translate(x, Math.floor(y)); ctx.rotate(x < width/2 ? Math.PI/2 : -Math.PI/2); ctx.fillStyle = ad.bg; ctx.beginPath(); ctx.roundRect(-100, -12, 200, 24, 4); ctx.fill(); ctx.strokeStyle = "rgba(255,255,255,0.1)"; ctx.lineWidth = 1; ctx.strokeRect(-100, -12, 200, 24); ctx.fillStyle = ad.text; ctx.font = "bold 12px Inter"; ctx.textAlign = "center"; ctx.fillText(ad.name, 0, 4); ctx.restore(); }
+        function drawCar(team, isForward) { ctx.fillStyle = team.body; ctx.beginPath(); ctx.roundRect(-14, -45, 28, 85, 10); ctx.fill(); ctx.fillStyle = team.point; ctx.fillRect(-14, -10, 28, 12); ctx.fillStyle = "#000"; ctx.fillRect(-28, 35, 56, 12); ctx.fillRect(-22, -50, 44, 16); ctx.fillRect(-25, -30, 12, 20); ctx.fillRect(13, -30, 12, 20); ctx.fillRect(-28, 15, 14, 24); ctx.fillRect(14, 15, 14, 24); }
+
+        function gameOver() { isGameRunning = false; const isNewRecord = score > highScore; if (isNewRecord) { highScore = score; highScoreTeam = teamNames[selectedIdx]; localStorage.setItem('f1_high_score', highScore); localStorage.setItem('f1_high_score_team', highScoreTeam); } document.getElementById('game-over').style.display = 'flex'; document.getElementById('final-score').innerText = `SCORE: ${score}`; document.getElementById('new-record-badge').style.display = isNewRecord && score > 0 ? 'inline-block' : 'none'; updateBestScoreDisplay(); gameOverMenuIdx = 0; updateGameOverUI(); }
+        function updateGameOverUI() { const reBtn = document.getElementById('btn-re-race'); const menuBtn = document.getElementById('btn-team-select'); if (gameOverMenuIdx === 0) { reBtn.className = "btn-menu primary selected"; menuBtn.className = "btn-menu secondary"; } else { reBtn.className = "btn-menu primary"; menuBtn.className = "btn-menu secondary selected"; } }
+        function gameLoop() { if (isGameRunning) { update(); draw(); requestAnimationFrame(gameLoop); } }
+
+        window.addEventListener('keydown', (e) => { 
+            const isMenu = document.getElementById('team-menu').style.display !== 'none';
+            const isGameOver = document.getElementById('game-over').style.display === 'flex';
+            if (isMenu && !isStarting) {
+                initAudio();
+                if (e.code === 'ArrowUp') { e.preventDefault(); selectedIdx = (selectedIdx - 1 + teamNames.length) % teamNames.length; updateSelectionUI(); playSound('select'); } 
+                else if (e.code === 'ArrowDown') { e.preventDefault(); selectedIdx = (selectedIdx + 1) % teamNames.length; updateSelectionUI(); playSound('select'); } 
+                else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); playSound('confirm'); prepareStart(); }
+            } else if (isGameOver) {
+                initAudio();
+                if (e.code === 'ArrowUp' || e.code === 'ArrowDown') { e.preventDefault(); gameOverMenuIdx = 1 - gameOverMenuIdx; updateGameOverUI(); playSound('select'); } 
+                else if (e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); playSound('confirm'); if (gameOverMenuIdx === 0) prepareStart(); else returnToMenu(); }
+            } else if (isGameRunning) {
+                keys[e.code] = true;
+                if (e.code === 'Space' && !boostActive && boostCooldown <= 0) { e.preventDefault(); boostActive = true; boostTime = 180; playSound('boost'); }
+            }
+        });
+        window.addEventListener('keyup', (e) => { if (isGameRunning) keys[e.code] = false; });
+        init();
+    </script>
+</body>
+</html>
